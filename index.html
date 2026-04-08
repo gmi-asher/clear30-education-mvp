@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Clear30 Education — MVP</title>
+<style>
+  :root {
+    --bg:#f7f6f3; --ink:#1a1a1a; --muted:#6b6b6b; --accent:#04342c; --accent2:#5bb4a9;
+    --card:#ffffff; --line:#e6e4dc;
+  }
+  * { box-sizing: border-box; }
+  html,body { margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font: 16px/1.55 -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 20px 120px; }
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom: 16px; }
+  .brand { font-weight:700; color:var(--accent); letter-spacing:.5px; }
+  .pill { font-size:12px; color:var(--muted); background:#fff; border:1px solid var(--line); padding:4px 10px; border-radius:999px; }
+  .progress { height:6px; background:#eceae2; border-radius:999px; overflow:hidden; margin: 8px 0 24px; }
+  .bar { height:100%; background:var(--accent2); transition: width .3s; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px 22px; box-shadow: 0 1px 0 rgba(0,0,0,.02); }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 18px 0 8px; }
+  .eyebrow { color:var(--accent2); text-transform:uppercase; font-size:11px; letter-spacing:1.5px; font-weight:700; margin-bottom:6px; }
+  p { margin: 10px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .choices { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .choice { text-align:left; background:#fff; border:1px solid var(--line); padding:12px 14px; border-radius:10px; font:inherit; cursor:pointer; }
+  .choice:hover { border-color: var(--accent2); }
+  .choice.sel { border-color: var(--accent); background: #eef7f3; }
+  .nav { display:flex; justify-content:space-between; gap:10px; margin-top:22px; }
+  button.nav-btn {
+    background: var(--accent); color:#fff; border:0; padding:12px 22px;
+    border-radius:999px; font: 600 15px inherit; cursor:pointer;
+  }
+  button.nav-btn[disabled] { opacity:.35; cursor:not-allowed; }
+  button.back { background:transparent; color:var(--muted); }
+  .checklist label { display:flex; gap:10px; align-items:flex-start; padding:8px 0; }
+  pre.script { white-space: pre-wrap; background:#fafaf6; border-left:3px solid var(--accent2); padding:12px 14px; border-radius:6px; font: 14px/1.55 inherit; }
+  .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#eef7f3; color:var(--accent); margin-left:6px;}
+  .stepdots { font-size:12px; color:var(--muted); }
+  textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  .mini { font-size:12px; color:var(--muted); margin-top:6px; }
+  hr { border:0; border-top:1px solid var(--line); margin:18px 0; }
+
+  /* SWIPE DECK */
+  .deck { position:relative; height:320px; margin:18px auto 8px; max-width:340px; user-select:none; }
+  .swipe-card { position:absolute; inset:0; background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 6px 20px rgba(0,0,0,.08); padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:grab; touch-action:none; transition: transform .35s ease, opacity .35s ease; }
+  .swipe-card.dragging { transition:none; cursor:grabbing; }
+  .swipe-card .stmt { font-size:18px; font-weight:600; line-height:1.4; }
+  .swipe-card .badge { position:absolute; top:18px; padding:6px 14px; border-radius:999px; font-weight:700; font-size:14px; opacity:0; border:2px solid; }
+  .swipe-card .badge.true  { right:18px; color:#04342c; border-color:#04342c; transform:rotate(12deg); }
+  .swipe-card .badge.myth  { left:18px;  color:#9a2424; border-color:#9a2424; transform:rotate(-12deg); }
+  .deck-controls { display:flex; justify-content:center; gap:14px; margin-top:6px; }
+  .deck-controls button { background:#fff; border:1px solid var(--line); border-radius:999px; padding:10px 18px; font:600 14px inherit; cursor:pointer; }
+  .deck-controls button.myth-btn { color:#9a2424; }
+  .deck-controls button.true-btn { color:#04342c; }
+  .deck-result { text-align:center; margin-top:10px; min-height:46px; font-size:14px; }
+  .deck-result.right { color:#04342c; }
+  .deck-result.wrong { color:#9a2424; }
+  .deck-done { text-align:center; padding:30px 10px; }
+
+  /* MAP MODAL */
+  .modal-bg { position:fixed; inset:0; background:rgba(20,20,20,.55); display:none; align-items:flex-start; justify-content:center; z-index:50; padding:30px 16px; overflow:auto; }
+  .modal-bg.open { display:flex; }
+  .modal { background:#fff; border-radius:14px; max-width:1100px; width:100%; padding:20px 22px 28px; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .modal h2 { margin:0 0 4px; }
+  .modal .close { float:right; background:transparent; border:0; font-size:22px; cursor:pointer; color:var(--muted); }
+  .map-grid { display:grid; grid-template-columns: 220px repeat(4, 1fr); gap:6px; margin-top:14px; font-size:13px; }
+  .map-grid .h { font-weight:700; padding:8px 10px; background:#04342c; color:#fff; border-radius:6px; text-align:center; }
+  .map-grid .h.first { text-align:left; background:#2c2c2a; }
+  .map-row-label { padding:10px 12px; background:#eeedea; border-radius:6px; font-weight:600; display:flex; align-items:center; }
+  .map-row-label small { display:block; color:var(--muted); font-weight:400; font-size:11px; }
+  .map-cell { padding:10px 12px; border-radius:6px; cursor:pointer; border:1px solid var(--line); background:#fff; text-align:left; font:inherit; line-height:1.35; }
+  .map-cell:hover { border-color:var(--accent2); }
+  .map-cell.current { background:#04342c; color:#fff; border-color:#04342c; }
+  .map-cell.shared { background:#d9f2eb; }
+  .map-cell.shared.current { background:#04342c; color:#fff; }
+  .map-cell.dim { background:#f7f6f3; color:#9a9a96; cursor:default; }
+  .map-cell.dim:hover { border-color:var(--line); }
+  .map-sub { display:flex; flex-direction:column; gap:4px; }
+  .map-sub button { font-size:12px; padding:5px 8px; border-radius:4px; border:1px solid var(--line); background:#fff; cursor:pointer; text-align:left; }
+  .map-sub button:hover { border-color:var(--accent2); }
+  .map-sub button.current { background:#04342c; color:#fff; border-color:#04342c; }
+  .legend { font-size:11px; color:var(--muted); margin-top:14px; display:flex; gap:14px; flex-wrap:wrap; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .swatch { width:14px; height:14px; border-radius:3px; display:inline-block; border:1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">CLEAR30 · EDUCATION (MVP)</div>
+    <div style="display:flex; gap:8px;">
+      <button class="pill" id="mapBtn" style="cursor:pointer; border:1px solid var(--line); font:inherit;">🗺 Map</button>
+      <button class="pill" id="pathwayPill" style="cursor:pointer; border:1px solid var(--line); font:inherit;">pathway: —</button>
+      <button class="pill" id="restartBtn" style="cursor:pointer; border:1px solid var(--line); font:inherit;">↻ Restart</button>
+    </div>
+  </header>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div id="app"></div>
+</div>
+
+<div class="modal-bg" id="mapModal">
+  <div class="modal">
+    <button class="close" id="mapClose">×</button>
+    <h2>Module map</h2>
+    <p class="muted" style="margin:2px 0 0">Click any cell to jump there. Teal = everyone sees the same thing. Dark green = where you are right now.</p>
+    <div class="map-grid" id="mapGrid"></div>
+    <div class="legend">
+      <span><span class="swatch" style="background:#d9f2eb"></span> shared (all pathways)</span>
+      <span><span class="swatch" style="background:#04342c"></span> current step</span>
+      <span><span class="swatch" style="background:#fff"></span> pathway-specific</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- STATE ----------
+const state = {
+  i: 0,
+  pathway: null,        // 'non' | 'rare' | 'mod' | 'heavy'
+  whyUser: null,        // 'A','B','C'
+  whyNon: null,         // 'A','B','C'
+  goal: null,           // 'A','B','C'
+  goalpost: [],
+  checkin: {}, // {qid: scoreInt}
+  productKnown: null,   // M2 opener
+  productRank: null,    // M2 ranked list
+  whyDetail: null,      // M3 user follow-up
+  usefulText: '',       // M6 free text
+  scenarioBeat: 0,      // M5 scenario index
+  scenarioPicks: {},    // {beatIdx: choiceLetter}
+};
+
+// ---------- HELPERS ----------
+const el = (html) => { const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; };
+const pathName = (p) => ({non:'Non-user', rare:'Rare', mod:'Moderate', heavy:'Heavy'}[p] || '—');
+
+// ---------- STEPS ----------
+// Each step is a function returning a node, plus an optional `canNext` check.
+const steps = [];
+
+// 0 — Privacy
+steps.push(() => card({
+  eyebrow:'Before we start',
+  title:'Your privacy',
+  body:`<p>Everything you share here is completely private. Your answers are separated from your name. Your school will never see your individual responses.</p>
+  <p>This isn't a test you can fail. It's a tool to help you think clearly about your own life. The only thing your university sees is that you completed it.</p>`,
+}));
+
+// 1 — Module 1 Intro script
+steps.push(() => card({
+  eyebrow:'Module 1 · Intro',
+  title:"We're not anti-weed.",
+  body: scriptBlock(`Look — we know how cannabis has been talked about in the past. For decades, people were told it would ruin your life, fry your brain, turn you into a criminal. A lot of people were punished for it in ways that were seriously unfair. That's not what this is about.
+
+We're not here to tell you weed is evil. That would be dishonest. Cannabis is legal in most of the country. It's everywhere. A lot of people your age use it and a lot of people say it helps them.
+
+But here's the thing: the cannabis landscape is changing fast. Did you know the cannabis you can buy today is 5–6x stronger than what existed 20 years ago? Or that most students massively overestimate how many of their peers actually use? The products are different, the data is different, and a lot of it might surprise you.
+
+So this isn't a scare program and it's not a lecture. It's about three things:
+  1) Understanding what you're actually working with
+  2) Recognizing if your relationship with cannabis is becoming something you didn't choose
+  3) Knowing what to do about it
+
+And if you're here because something happened — a conduct thing, whatever — that's fine too. This isn't punishment. It's the same program every student goes through.
+
+Whether you use every day, once a month, or never, the next 20 minutes are going to be relevant to your life in college.`),
+}));
+
+// 2 — CUDIT-R Q1 → routes pathway
+steps.push(() => choiceCard({
+  eyebrow:'Got it. Before we get into your experience specifically, let\'s make sure you know what you\'re actually working with — because a lot of what people think they know about cannabis is outdated.',
+  title:'How often do you use cannabis?',
+  options:[
+    {label:'Never', val:'non'},
+    {label:'Monthly or less', val:'rare'},
+    {label:'2–3 days a week', val:'mod'},
+    {label:'4 or more days a week', val:'heavy'},
+  ],
+  selected: state.pathway,
+  onPick:(v)=>{ state.pathway=v; updatePill(); render(); },
+}));
+
+// 3 — Module 2 (interactive: prediction/reveal + product breakdown + true/false sort)
+steps.push(() => module2());
+
+// 4 — Module 3: Why? (users: ABC) or Curious? (non-users)
+steps.push(() => module3Question());
+
+// 5 — Module 3 script content based on choice
+steps.push(() => module3Script());
+
+// 6 — Module 4: goal question
+steps.push(() => choiceCard({
+  eyebrow:"Module 4 · Connect to your goals",
+  title:"What's most important to you this year?",
+  options:[
+    {label:'A · Doing well in school', val:'A'},
+    {label:'B · Building my social life', val:'B'},
+    {label:'C · Taking care of my mental health', val:'C'},
+  ],
+  selected: state.goal,
+  onPick:(v)=>{ state.goal=v; render(); },
+}));
+
+// 7 — Module 4 script
+steps.push(() => module4Script());
+
+// 8 — Check-in (screening)
+steps.push(() => checkinCard());
+
+// 9 — Goalpost
+steps.push(() => goalpostCard());
+
+// 10 — Feedback report
+steps.push(() => card({
+  eyebrow:'Your feedback',
+  title:'Where you are right now',
+  body:`<p><i>Now here's where you stand based on what you told us.</i></p>
+  <p>Personalized report: CUDIT-R score, risk tier, domain flags, mental health flag, personal action item.</p>
+  <ul>
+    <li>Pathway: <b>${pathName(state.pathway)}</b></li>
+    <li>Goal focus: <b>${state.goal || '—'}</b></li>
+    <li>Why-you-use: <b>${state.whyUser || state.whyNon || '—'}</b></li>
+    <li>CUDIT-R score: <span class="muted">[placeholder]</span></li>
+    <li>Risk tier: <span class="muted">[placeholder]</span></li>
+  </ul>
+  <p class="muted">Real report wires in scoring + tier messaging from clear30-portal.</p>
+  <p><i>That's where you are right now. It's not a label. It's a snapshot. And snapshots can change. Here's how.</i></p>`,
+}));
+
+// 11 — Module 5 (do something about it)
+steps.push(() => module5());
+
+// 12 — Module 6 wrap-up
+steps.push(() => card({
+  eyebrow:'Module 6 · Wrap-up',
+  title:"You're done.",
+  body:`<h2>Campus policy</h2>
+  <p>One more thing worth knowing. Every school handles cannabis differently, and knowing how yours works can save you a real headache.</p>
+  <p><b>Here's how it works at [Your University]:</b></p>
+  <pre class="script">→ Customizable text: school-specific policy, consequences, legal state status, driving/DUI. 3–4 bullet points.</pre>
+  <p>Nothing you shared in this program is connected to your name or shared with your school. Your answers are yours. This is just so you know the rules, because not knowing can cost you in ways you don't expect.</p>
+  <hr/>
+  <h2>Your school's resources</h2>
+  <p><b>→ clear30.org/[your-university]</b></p>
+  <ul>
+    <li>Clear30 app (free account for life through your school)</li>
+    <li>Your peer support buddy (text anytime, real person)</li>
+    <li>Campus counseling and wellness center</li>
+    <li>Crisis resources</li>
+  </ul>
+  <p>Bookmark it, come back anytime, or share it with a friend.</p>
+  <hr/>
+  <h2>Was this useful?</h2>
+  <div class="choices">
+    ${['Very useful','Somewhat useful','Not very useful','Not useful at all'].map(o=>`<button class="choice">${o}</button>`).join('')}
+  </div>
+  <p style="margin-top:14px"><b>Optional:</b> What was the most useful part?</p>
+  <textarea rows="3" placeholder="(optional)"></textarea>
+  <hr/>
+  <h2>Verification code</h2>
+  <p>You're done. <code>CLEAR30-XXXXXX-${new Date().toISOString().slice(0,10).replace(/-/g,'')}</code></p>`,
+}));
+
+// ---------- BUILDERS ----------
+function card({eyebrow, title, body}) {
+  return el(`<div class="card">
+    <div class="eyebrow">${eyebrow||''}</div>
+    <h1>${title||''}</h1>
+    ${body||''}
+  </div>`);
+}
+
+function scriptBlock(text){ return `<pre class="script">${text}</pre>`; }
+
+function choiceCard({eyebrow, title, options, selected, onPick}) {
+  const node = card({eyebrow, title, body:`<div class="choices"></div>`});
+  const wrap = node.querySelector('.choices');
+  options.forEach(o=>{
+    const b = el(`<button class="choice ${selected===o.val?'sel':''}">${o.label}</button>`);
+    b.onclick = () => onPick(o.val);
+    wrap.appendChild(b);
+  });
+  return node;
+}
+
+function module2(){
+  const isUser = state.pathway && state.pathway !== 'non';
+  const rankQ = isUser
+    ? 'Rank these from what you use most to least'
+    : 'Which of these do you see most around campus? Rank them.';
+  const rankItems = ['Flower','Dab pens / carts','Edibles','Concentrates (dabs, wax)','Haven\'t tried (drag any here)'];
+  if (!state.productRank) state.productRank = rankItems.slice();
+
+  const node = card({
+    eyebrow:'Module 2 · What you\'re actually working with',
+    title:"Let's look at what's actually in these products.",
+    body:`
+    <h2>${rankQ}</h2>
+    <p class="muted">Use the ↑ ↓ buttons to reorder.</p>
+    <ol id="m2rank" style="padding-left:0; list-style:none;"></ol>
+    <hr/>
+    <h2>Prediction → Reveal</h2>
+    <p>How strong do you think the average cannabis flower is today compared to the 1990s?</p>
+    <div class="choices">
+      ${['About the same','2x stronger','5x stronger','10x stronger'].map(o=>`<button class="choice">${o}</button>`).join('')}
+    </div>
+    <p class="mini"><b>Reveal:</b> Flower has gone from ~4% THC to 20–25%. That's roughly 5–6x stronger. Concentrates can hit 90–95%.</p>
+    <hr/>
+    <h2>Product breakdown</h2>
+    <p><b>Flower (bud, joints, bongs, bowls).</b> Most traditional form, 20–25% THC today. Tied to ritual — grinding, packing, smoking, your spot, your routine. Those rituals create strong associations. Your brain links the spot, the time, and the routine to the experience. Having your setup visible in your room means your brain is being cued to smoke even when you're not actively thinking about it. That's not weakness. That's just how association works.</p>
+    <p><b>Dab pens and carts.</b> Typically 70–90% THC in a device that fits in your pocket. No smell, no setup, no friction. People like them because they're convenient and discreet. But that convenience changes the pattern of use. The easier something is to do, the more often people tend to do it. A lot of people who use pens report that their frequency went up without them making a conscious decision for that to happen.</p>
+    <p><b>Edibles.</b> Work differently than smoking. When you smoke, THC goes directly to your brain in minutes. When you eat it, your liver converts it into 11-hydroxy-THC, a stronger compound. That's why edibles take 45 min–2 hours to kick in and the experience can last 4–8 hours. Most bad experiences with cannabis involve edibles, and it's almost always the same pattern: the delayed onset leads people to consume more before the first dose has taken effect, then everything hits at once.</p>
+    <p><b>Concentrates (dabs, wax, shatter).</b> The highest potency form, typically 70–95% THC. If flower is 20–25%, concentrates are 3–4x that. The effects are intense and immediate. Regular use accelerates tolerance. People who primarily use concentrates often find that lower-potency products no longer produce the same effect. Their baseline has shifted.</p>
+    <hr/>
+    <h2>Your brain right now</h2>
+    <p>One thing that applies regardless of what you use or how you use it: your brain is still developing. The prefrontal cortex — the part that handles decision-making, planning, and impulse control — isn't fully wired until around 25. What goes into your body during this window has a bigger impact on how those connections form than at any other point in your life. That's not a scare tactic. That's just the biology of being in your early twenties.</p>
+    <hr/>
+    <h2>True or Myth?</h2>
+    <p class="muted">Swipe right for TRUE, left for MYTH. Or use the buttons.</p>
+    <div class="deck" id="deck"></div>
+    <div class="deck-controls">
+      <button class="myth-btn" id="mythBtn">← Myth</button>
+      <button class="true-btn" id="trueBtn">True →</button>
+    </div>
+    <div class="deck-result" id="deckResult"></div>
+    `,
+  });
+  // mount rank list
+  const rankEl = node.querySelector('#m2rank');
+  function drawRank() {
+    rankEl.innerHTML = '';
+    state.productRank.forEach((item, i) => {
+      const li = el(`<li style="display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:6px 0;">
+        <span style="font-weight:700; color:var(--accent2); width:18px;">${i+1}</span>
+        <span style="flex:1">${item}</span>
+        <button data-act="up" ${i===0?'disabled':''} style="border:1px solid var(--line); background:#fff; border-radius:6px; padding:2px 8px; cursor:pointer;">↑</button>
+        <button data-act="down" ${i===state.productRank.length-1?'disabled':''} style="border:1px solid var(--line); background:#fff; border-radius:6px; padding:2px 8px; cursor:pointer;">↓</button>
+      </li>`);
+      li.querySelector('[data-act=up]').onclick = () => {
+        [state.productRank[i-1], state.productRank[i]] = [state.productRank[i], state.productRank[i-1]];
+        drawRank();
+      };
+      li.querySelector('[data-act=down]').onclick = () => {
+        [state.productRank[i+1], state.productRank[i]] = [state.productRank[i], state.productRank[i+1]];
+        drawRank();
+      };
+      rankEl.appendChild(li);
+    });
+  }
+  drawRank();
+  // mount swipe deck after the card is in the DOM (next tick)
+  setTimeout(() => mountSwipeDeck(), 0);
+  return node;
+}
+
+// ---------- SWIPE DECK ----------
+const SWIPE_STATEMENTS = [
+  {text:"Edibles are safer because you're not smoking.", answer:'myth',
+   why:"The risks are different, not fewer. Overconsumption is more common with edibles because of the delayed onset."},
+  {text:"Dab pens can be 90%+ THC.", answer:'true',
+   why:"Most carts are 70–90% THC."},
+  {text:"Your brain is fully developed by 18.", answer:'myth',
+   why:"The prefrontal cortex finishes developing around 25."},
+  {text:"Cannabis isn't really addictive.", answer:'myth',
+   why:"About 1 in 5 people who start using before 18 develop dependency. For daily users it's higher."},
+  {text:"CBD cancels out THC.", answer:'myth',
+   why:"CBD may soften some effects but doesn't block THC."},
+  {text:"Holding your hit longer gets you higher.", answer:'myth',
+   why:"THC absorbs in the first few seconds. Holding longer just means more tar and irritation."},
+];
+
+function mountSwipeDeck() {
+  const deck = document.getElementById('deck');
+  if (!deck) return;
+  let idx = 0;
+  let score = 0;
+  const result = document.getElementById('deckResult');
+
+  function showCard() {
+    deck.innerHTML = '';
+    if (idx >= SWIPE_STATEMENTS.length) {
+      deck.innerHTML = `<div class="deck-done"><h2>Nice.</h2><p class="muted">You got ${score} of ${SWIPE_STATEMENTS.length} right.</p></div>`;
+      document.getElementById('mythBtn').disabled = true;
+      document.getElementById('trueBtn').disabled = true;
+      return;
+    }
+    const s = SWIPE_STATEMENTS[idx];
+    const card = el(`<div class="swipe-card">
+      <div class="badge true">TRUE</div>
+      <div class="badge myth">MYTH</div>
+      <div class="stmt">${s.text}</div>
+    </div>`);
+    deck.appendChild(card);
+    attachDrag(card, s);
+  }
+
+  function attachDrag(card, s) {
+    let startX = 0, dx = 0, dragging = false;
+    const trueBadge = card.querySelector('.badge.true');
+    const mythBadge = card.querySelector('.badge.myth');
+
+    const onDown = (e) => {
+      dragging = true;
+      startX = (e.touches ? e.touches[0].clientX : e.clientX);
+      card.classList.add('dragging');
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const x = (e.touches ? e.touches[0].clientX : e.clientX);
+      dx = x - startX;
+      const rot = dx / 14;
+      card.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
+      trueBadge.style.opacity = Math.max(0, Math.min(1, dx / 100));
+      mythBadge.style.opacity = Math.max(0, Math.min(1, -dx / 100));
+    };
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      card.classList.remove('dragging');
+      if (Math.abs(dx) > 110) {
+        decide(dx > 0 ? 'true' : 'myth', card, s);
+      } else {
+        card.style.transform = '';
+        trueBadge.style.opacity = 0;
+        mythBadge.style.opacity = 0;
+      }
+      dx = 0;
+    };
+
+    card.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    // also touch (older safari)
+    card.addEventListener('touchstart', onDown, {passive:true});
+    window.addEventListener('touchmove', onMove, {passive:true});
+    window.addEventListener('touchend', onUp);
+  }
+
+  function decide(choice, card, s) {
+    const correct = choice === s.answer;
+    if (correct) score++;
+    card.style.transform = `translateX(${choice==='true'?500:-500}px) rotate(${choice==='true'?30:-30}deg)`;
+    card.style.opacity = '0';
+    result.className = 'deck-result ' + (correct ? 'right' : 'wrong');
+    result.innerHTML = (correct ? '✓ Correct. ' : '✗ Actually ' + s.answer.toUpperCase() + '. ') + s.why;
+    setTimeout(() => { idx++; showCard(); }, 600);
+  }
+
+  document.getElementById('mythBtn').onclick = () => {
+    const card = deck.querySelector('.swipe-card');
+    if (card) decide('myth', card, SWIPE_STATEMENTS[idx]);
+  };
+  document.getElementById('trueBtn').onclick = () => {
+    const card = deck.querySelector('.swipe-card');
+    if (card) decide('true', card, SWIPE_STATEMENTS[idx]);
+  };
+
+  showCard();
+}
+
+function module3Question(){
+  if (state.pathway === 'non') {
+    return choiceCard({
+      eyebrow:'Module 3 · Think about it',
+      title:'Have you ever thought about trying cannabis?',
+      options:[
+        {label:"A · Yeah, I'm curious", val:'A'},
+        {label:'B · Not really interested', val:'B'},
+        {label:'C · I used to use but stopped', val:'C'},
+      ],
+      selected: state.whyNon,
+      onPick:(v)=>{ state.whyNon=v; render(); },
+    });
+  }
+  return choiceCard({
+    eyebrow:'Module 3 · Think about your use',
+    title:'Why do you use cannabis?',
+    options:[
+      {label:'A · To relax or cope with something', val:'A'},
+      {label:'B · Socially', val:'B'},
+      {label:'C · To enjoy things more', val:'C'},
+      {label:"D · It's just part of my day", val:'D'},
+    ],
+    selected: state.whyUser,
+    onPick:(v)=>{ state.whyUser=v; render(); },
+  });
+}
+
+function module3Script(){
+  const isNon = state.pathway === 'non';
+  const choice = isNon ? state.whyNon : state.whyUser;
+  const scripts = isNon ? {
+    A:`Cool. If you're going to try it at some point, we'd rather you know what you're getting into than figure it out the hard way.
+
+Flower hits fast and fades. Edibles take 45 min–2 hrs to kick in — that's where most bad first experiences happen. People take a gummy, feel nothing, take another, then it all hits at once.
+
+Cannabis + alcohol hit differently. Driving impaired applies. If you ever feel panicky, it passes. Every time. Just ride it out somewhere safe.`,
+    B:`Fair enough. You're not interested, and we're not going to try to make cannabis relevant to your life when it isn't.
+
+But you'll be around it constantly in college. The person next to you in the dorm probably uses. At some point, someone you care about might need help — and you'll be the person in the room who actually knows what's going on.
+
+It's the same reason you learn CPR even though you're not planning on having a heart attack.`,
+    C:`That takes something. You already know more about this topic than most people going through this program.
+
+But being someone who stopped in a college environment has its own challenges. Cannabis is everywhere. Cravings can pop up months later, especially during exams or big changes. That's not failing — that's how the brain works.
+
+Clear30 isn't just for people trying to quit. It's also for people who already did and want to make sure it sticks.`,
+  } : {
+    A:`So you use cannabis because it helps you deal with something. And honestly? That makes sense. It wouldn't be this popular if it didn't feel like it worked.
+
+And in the short term, it does. That's not in your head. THC hits your endocannabinoid system and for a little while, whatever you're dealing with fades into the background. It's real relief.
+
+But here's what tends to happen over time.
+
+Your brain is constantly trying to find balance. When you keep giving it THC to manage something — anxiety, stress, sleep, mood, whatever it is — it starts adjusting. It dials down its own ability to regulate those things without help. So the thing you're using cannabis for gradually gets worse when you're NOT using. Which makes you use more. Which makes your brain adjust more.
+
+It's called the rebound effect, and it's one of the most common patterns we see. 62% of Clear30 users who started using cannabis for anxiety said their anxiety actually got worse over time. Not because cannabis is poison. Because their brain adapted to relying on it.
+
+Same thing with sleep. Cannabis can knock you out, but it suppresses REM sleep — the deep sleep where your brain actually processes and recovers. So you're sleeping more but resting less. And over time, a lot of people find they can't fall asleep at all without it.
+
+None of this means you're broken or you've ruined anything. It means your brain did exactly what brains do — it adapted. And it can adapt back.
+
+But here's the question worth sitting with: is cannabis still solving the thing you started using it for? Or has it become part of the problem?
+
+You don't have to answer that right now. Just notice it.`,
+    B:`You use cannabis when you're with people. Parties, friends, weekends. It's part of what the group does. For a lot of people that's exactly what it stays.
+
+So when does it become something to pay attention to? It starts when you're hanging out. Then before hanging out. Then just chilling at home. Then alone on a Tuesday because why not. The shift is so gradual most people don't notice.
+
+Most students think the majority of their peers use cannabis regularly. The actual number? About 22% use weekly or more. Way less than the 60–70% most people assume.
+
+The honest check: is cannabis something you choose, or is it just what happens when you're around people? There's a difference between "it's fun sometimes" and "it's just always what we do."`,
+    C:`You use cannabis because it makes good things better. Music sounds different. Food tastes better. A walk feels more interesting. You're not imagining that — THC does amplify sensory experiences.
+
+But here's what tends to happen. When you regularly experience things enhanced, your brain associates the enjoyment with the cannabis, not the activity. The activity itself doesn't change. But your experience of it without cannabis starts to feel flat. Duller. Like something's missing.
+
+It's not that the music got worse. Your brain recalibrated what "good" sounds like. And the unenhanced version doesn't hit the same way.
+
+When enhancement becomes the default, it stops being enhancement. That's just your baseline now.
+
+When was the last time you genuinely enjoyed one of those things without cannabis? If you can't remember, that's not a crisis. But it's information.`,
+    D:`You picked the most honest answer on the list. "It's just what I do." That's actually the pattern worth paying the most attention to.
+
+When you use to cope, at least you know why. When you use socially, there's a context. When you use to enjoy things, there's an intention. But when it's just routine — when you're not even really choosing it — that's when the habit is running you instead of the other way around.
+
+Every habit has three parts: cue, routine, reward. Over time your brain wires them so tightly that the cue alone triggers the craving. You're not deciding to smoke. You're just... doing it.
+
+A lot of people in this spot say: "I don't even really get high anymore, I just feel normal when I use." That's tolerance.
+
+So the question is: could you not do it? If you took three days off, would that feel easy, hard, or like something you don't even want to think about?`,
+  };
+
+  // M3-A short personalized intros — prepended to the shared video script
+  const aIntros = {
+    Anxiety:`You said anxiety. You're not alone — it's the number one reason people your age use cannabis. What happens with anxiety and cannabis over time might surprise you.`,
+    Stress:`You said stress. That makes sense — college is a lot. Cannabis can take the edge off in the moment, but there's a pattern worth knowing about.`,
+    Sleep:`You said sleep. A lot of people rely on cannabis to fall asleep. What it's actually doing to your sleep quality is something most people don't find out until they try to stop.`,
+    Boredom:`You said boredom. That's more common than people admit. It doesn't feel like a "reason," but boredom-driven use actually builds some of the fastest habits.`,
+    Pain:`You said pain. That's a real reason, and we're not going to dismiss it. But there are some things about cannabis and pain over time that are worth knowing.`,
+    Focus:`You said focus. Some people feel like cannabis helps them lock in. What the research actually shows about cannabis and cognitive performance might change how you think about that.`,
+    'Feeling sad':`You said you've been feeling sad. We hear that a lot. Cannabis can numb difficult feelings in the moment, but numbing and processing are two very different things.`,
+  };
+  if (!isNon && choice === 'A' && state.whyDetail && aIntros[state.whyDetail]) {
+    scripts.A = aIntros[state.whyDetail] + '\n\n— — —\n\n' + scripts.A;
+  }
+
+  // User follow-up question per A/B/C
+  let followUp = null;
+  if (!isNon && choice) {
+    const followUps = {
+      A: {q:'What specifically?', opts:['Anxiety','Stress','Sleep','Boredom','Pain','Focus','Feeling sad']},
+      B: {q:"When's the last time you used?", opts:['This past weekend','At a party recently','With friends in the last week',"Can't remember specifically"]},
+      C: {q:'What do you enjoy most with cannabis?', opts:['Music','Food','Creative stuff','Being outside or active','Movies and shows','Just vibing']},
+      D: {q:'When in your day do you typically use?', opts:['Morning','Afternoon','Evening / night','Throughout the day']},
+    };
+    followUp = followUps[choice];
+  }
+
+  const node = card({
+    eyebrow: `Module 3${choice?' · '+choice:''}`,
+    title: choice ? `Pathway ${choice}` : 'Pick an option above first',
+    body: (choice ? '' : '<p class="muted">Go back and choose A / B / C.</p>') +
+          (followUp ? `<p style="margin-top:0"><b>${followUp.q}</b></p><div class="choices" id="m3follow"></div><hr/>` : '') +
+          (choice ? scriptBlock(scripts[choice]) : ''),
+  });
+
+  if (followUp) {
+    const wrap = node.querySelector('#m3follow');
+    followUp.opts.forEach(opt => {
+      const b = el(`<button class="choice ${state.whyDetail===opt?'sel':''}">${opt}</button>`);
+      b.onclick = () => {
+        state.whyDetail = opt;
+        // For 3A, re-render so the specific sub-script appears
+        if (choice === 'A' && !isNon) { render(); return; }
+        wrap.querySelectorAll('.choice').forEach(c => c.classList.remove('sel'));
+        b.classList.add('sel');
+      };
+      wrap.appendChild(b);
+    });
+  }
+  return node;
+}
+
+function module4Script(){
+  const c = state.goal;
+  const isNon = state.pathway === 'non';
+  const userScripts = {
+    A:`Here's something most people don't know about cannabis and studying.
+
+Your brain doesn't lock in what you learn during studying — it consolidates later, mostly during REM sleep. The specific sleep stage where memory moves from short-term to long-term is the one cannabis suppresses the most.
+
+You can study for three hours, sleep after smoking, and retain meaningfully less than if you'd studied for two and slept without it.
+
+The other thing: motivation. Cannabis makes downtime feel better than it naturally would. The gap between "doing nothing" and "starting the hard thing" gets wider. Not bad student. Recalibrated reward system.
+
+You said school matters most. Is your use making school harder than it needs to be?`,
+    B:`You said building your social life matters most this year. Here's something worth thinking about.
+
+One of the things cannabis does really well is make being alone feel fine. Better than fine, actually. You can sit in your room, put something on, smoke, and the evening disappears. No effort required. No awkwardness. No putting yourself out there.
+
+And that's the thing to watch. Because building a social life in college requires doing uncomfortable stuff. Going to things where you don't know anyone. Starting conversations. Showing up. And when you have something that makes NOT doing those things feel perfectly okay, the motivation to push through the discomfort drops.
+
+It's not that cannabis makes you antisocial. It's more subtle than that. It makes solitude more rewarding than it would naturally be. So the gap between "I should go to that thing" and "actually I'm fine here" gets wider. Not because you don't want friends. Because your brain has a shortcut to feeling content that doesn't require anyone else.
+
+Some people also find that cannabis becomes the only way they connect. The friend group becomes the smoking group. The activity is always smoking. And when you try to hang out without it, something feels off. Not because the people changed. Because you trained your brain to pair "socializing" with "high."
+
+You said this matters to you. So the question is: is cannabis helping you build real connections, or is it making you comfortable enough to not try?`,
+    C:`That's honestly the most important thing you could have picked.
+
+Here's the big picture: cannabis and mental health pull in opposite directions more often than most people realize. In the moment, cannabis can make you feel better. Over time, for a lot of people, it makes the underlying stuff harder to deal with.
+
+Depression is one that doesn't get talked about enough. Cannabis can numb difficult feelings, which feels like relief. But numbing isn't processing. The stuff that's making you feel low is still there when you come down. And the research shows a consistent relationship between frequency of use and worsening depression. Not for everyone. But the pattern is clear in the data.
+
+Sleep is connected to all of it. Your mental health depends on quality sleep more than almost anything else. Cannabis suppresses the deep sleep stages where your brain recovers and processes emotions. So even if you're sleeping eight hours, your brain isn't getting what it needs to regulate mood, manage stress, or think clearly the next day.
+
+One more thing worth knowing: for a small number of people, especially those with a family history of psychosis or schizophrenia, heavy cannabis use can trigger more serious psychiatric episodes. It's not common. But if you have that family history, it's important information to have.
+
+You said mental health is your priority. The most honest thing we can say is: there's a difference between feeling better in the moment and actually getting better over time. And you deserve to know which one cannabis is giving you.`,
+  };
+  const nonScripts = {
+    A:`You said school matters most. Good news: you're not fighting an uphill battle.
+
+Most students aren't using cannabis regularly even though it feels like everyone is. About 78% of college students are NOT using weekly. You're in the majority.
+
+When you think you're the weird one for focusing on school, it's harder to stay locked in. But you're not the weird one. Most students are doing exactly what you're doing.
+
+Knowing that most people are actually in the same boat as you makes it easier to protect the thing you said matters most.`,
+    B:`A lot of college social life involves cannabis. When you don't use, that can feel like you're on the outside of something.
+
+Here's what's worth knowing: you're not. Most students aren't using regularly. The ones who do tend to be visible about it, which makes it feel like everyone is.
+
+You don't have to smoke to be part of things. You don't have to explain yourself every time someone offers. A simple "I'm good" is a complete sentence. Most people respect it and move on.
+
+The best friendships in college aren't built around a substance. They're built around real connection.`,
+    C:`Everyone around you is coping with something. A lot of your peers are reaching for cannabis, alcohol, or whatever's available — and some of them are telling themselves it's helping when the data says otherwise.
+
+You're in a different position. You get to build your mental health toolkit without having to untangle a substance from it first. That's an advantage.
+
+The things that actually work for mental health aren't exciting. Sleep. Movement. Connection with people you trust. A routine that isn't just reactive. Knowing when to ask for help. None of it has a rebound effect. None of it builds tolerance.
+
+If you're struggling, your campus has resources that can help. They work better than any substance, because they actually address the thing instead of masking it.`,
+  };
+  const scripts = isNon ? nonScripts : userScripts;
+  return card({
+    eyebrow:`Module 4${c?' · '+c:''}${isNon?' (non-user)':''}`,
+    title: c ? ({A:'Doing well in school',B:'Building your social life',C:'Mental health'})[c] : 'Pick a goal first',
+    body: c ? scriptBlock(scripts[c]) : '<p class="muted">Go back and pick a goal.</p>',
+  });
+}
+
+function goalpostCard(){
+  const sets = {
+    non:[
+      'If I start using more than once a week',
+      'If I start using alone',
+      'If I start needing it to fall asleep or relax',
+      'If I notice it affecting my grades or motivation',
+      "If I'm spending money on it I need for other things",
+      'If a friend or family member says something to me about it',
+    ],
+    rare:[
+      'If I start using more than once a week',
+      'If I start using alone or on weekdays',
+      'If I notice I need more to feel the same effect',
+      'If I\'m using before class or responsibilities',
+      'If it starts affecting my sleep, grades, or mood',
+      "If I can't go to a social event without using",
+    ],
+    mod:[
+      'If I start using every day',
+      "If I can't take a week off without it being really hard",
+      'If my grades drop or I start missing class',
+      "If I'm spending more than $___ a month on it",
+      "If I'm using first thing in the morning",
+      'If people close to me are expressing concern',
+      'If I\'m choosing cannabis over things I used to care about',
+    ],
+    heavy:[
+      "If I can't go 48 hours without using",
+      'If I\'m failing a class or lost a job because of it',
+      "If I'm using before driving or in risky situations",
+      "If I'm having panic attacks, paranoia, or vomiting regularly",
+      "If I've tried to stop and couldn't",
+      'If it\'s affecting my relationships with people I care about',
+      "If I'm spending money I don't have",
+    ],
+  };
+  const list = sets[state.pathway || 'non'];
+  const node = card({
+    eyebrow:'Goalpost',
+    title:'Set your own line.',
+    body:`<p>Not ours. Not your school's. Yours. If you ever cross this line, that's your signal to pay attention.</p>
+    <p class="muted">Private. Your school doesn't see this. Saved for your annual check-in.</p>
+    <div class="checklist" id="gp"></div>
+    <p style="margin-top:10px"><b>Custom:</b></p>
+    <textarea id="gpcustom" rows="2" placeholder="In your own words…"></textarea>
+    <p style="margin-top:14px" class="muted">Got it. These are YOUR lines, in YOUR words. We're saving them for you. Nobody else sees them. Next year when you check in, we'll show you exactly what you wrote today.</p>`,
+  });
+  const gp = node.querySelector('#gp');
+  list.forEach((t,i)=>{
+    gp.appendChild(el(`<label><input type="checkbox" data-i="${i}" /> <span>${t}</span></label>`));
+  });
+  return node;
+}
+
+function checkinCard(){
+  // Standard CUDIT-R 0–4 frequency scale (used for Q1–Q7 of CUDIT-R; Q1 was already asked at start)
+  const freq5 = [
+    {label:'Never', val:0},
+    {label:'Less than monthly', val:1},
+    {label:'Monthly', val:2},
+    {label:'Weekly', val:3},
+    {label:'Daily or almost daily', val:4},
+  ];
+  // CUDIT-R Q2 is hours of effect, with its own scale
+  const hoursScale = [
+    {label:'Less than 1 hour', val:0},
+    {label:'1 or 2 hours', val:1},
+    {label:'3 or 4 hours', val:2},
+    {label:'5 or 6 hours', val:3},
+    {label:'7 or more hours', val:4},
+  ];
+  // CUDIT-R Q8 — 0/2/4 only
+  const q8Scale = [
+    {label:'Never', val:0},
+    {label:'Yes, but not in the past 6 months', val:2},
+    {label:'Yes, during the past 6 months', val:4},
+  ];
+  // PHQ-2 / GAD-2 scale
+  const phqScale = [
+    {label:'Not at all', val:0},
+    {label:'Several days', val:1},
+    {label:'More than half the days', val:2},
+    {label:'Nearly every day', val:3},
+  ];
+
+  const cuditQs = [
+    {id:'cudit2', q:'On a typical day when you use cannabis, how many hours do you feel the effects?', scale: hoursScale},
+    {id:'cudit3', q:'How often during the last 6 months did you find that you were not able to stop using cannabis once you had started?', scale: freq5},
+    {id:'cudit4', q:'How often during the last 6 months did you fail to do what was normally expected from you because of using cannabis?', scale: freq5},
+    {id:'cudit5', q:'How often in the last 6 months have you devoted a great deal of time to getting, using, or recovering from cannabis?', scale: freq5},
+    {id:'cudit6', q:'How often in the last 6 months have you had a problem with your memory or concentration after using cannabis?', scale: freq5},
+    {id:'cudit7', q:'How often do you use cannabis in situations that could be physically hazardous, such as driving, operating machinery, or caring for children?', scale: freq5},
+    {id:'cudit8', q:'Have you ever thought about cutting down, or stopping, your use of cannabis?', scale: q8Scale},
+  ];
+  const phqQs = [
+    {id:'phq1', q:'Over the last 2 weeks, how often have you had little interest or pleasure in doing things?', scale: phqScale},
+    {id:'phq2', q:'Over the last 2 weeks, how often have you been feeling down, depressed, or hopeless?', scale: phqScale},
+    {id:'gad1', q:'Over the last 2 weeks, how often have you been feeling nervous, anxious, or on edge?', scale: phqScale},
+    {id:'gad2', q:'Over the last 2 weeks, how often have you not been able to stop or control worrying?', scale: phqScale},
+  ];
+
+  const isUser = state.pathway && state.pathway !== 'non';
+  const questions = (isUser ? cuditQs : []).concat(phqQs);
+
+  const node = card({
+    eyebrow:'Check-in',
+    title:'Quick check-in',
+    body:`<p>Not a test. Just a few questions so we can give you the most useful feedback at the end. Answer honestly. There's no wrong answer and nobody sees this but you.</p>
+    ${isUser ? '<p><b>Thinking about the last six months…</b></p>' : ''}
+    <p class="muted">${questions.length} questions${isUser?' (CUDIT-R + PHQ-2 + GAD-2)':' (PHQ-2 + GAD-2)'}</p>
+    <div id="qs"></div>
+    <p class="muted" style="margin-top:14px">Thanks. That's it for the questions.</p>`,
+  });
+  const wrap = node.querySelector('#qs');
+
+  questions.forEach((q, idx) => {
+    // section divider before PHQ-2
+    if (q.id === 'phq1') {
+      wrap.appendChild(el(`<hr/><p class="muted">These last few aren't about cannabis. They're about how you've been feeling overall.</p>`));
+    }
+    const qNode = el(`<div style="margin:18px 0">
+      <p style="margin:0 0 6px"><b>${idx+1}.</b> ${q.q}</p>
+      <div class="choices"></div>
+    </div>`);
+    const choices = qNode.querySelector('.choices');
+    q.scale.forEach(opt => {
+      const b = el(`<button class="choice ${state.checkin[q.id]===opt.val?'sel':''}">${opt.label}</button>`);
+      b.onclick = () => {
+        state.checkin[q.id] = opt.val;
+        // re-highlight siblings
+        choices.querySelectorAll('.choice').forEach(c => c.classList.remove('sel'));
+        b.classList.add('sel');
+      };
+      choices.appendChild(b);
+    });
+    wrap.appendChild(qNode);
+  });
+
+  return node;
+}
+
+function module5(){
+  if (state.pathway === 'non') {
+    const node = card({
+      eyebrow:'Module 5 · Looking out for each other',
+      title:'You might be the person in the room.',
+      body: scriptBlock(`You don't use cannabis. But someone in your life probably does. And at some point, you might be the person who notices something's off, or the person in the room when something goes wrong. Most people in that situation don't know what to do. After this, you will.
+
+SKILL 1 — Recognizing the signs.
+Using alone more than with people. Using before responsibilities. Needing it to eat, sleep, or relax. Getting defensive when anyone brings it up. Pulling away from things they used to care about. You don't need all of these. Even two or three trending in the same direction is enough to pay attention. The shift is usually gradual — the people closest to them are usually the first to notice.
+
+SKILL 2 — How to bring it up.
+Observations, not accusations. "Hey, I've noticed you've been smoking a lot more this semester. You good?" opens a door. "I think you're smoking too much" slams it shut. Keep it casual. Walking to class, late night in the dorm. The less formal, the less defensive they'll be. If they brush it off, that's okay. You planted a seed.
+
+SKILL 3 — Being supportive without being a therapist.
+If someone opens up, listen. Don't immediately jump to solutions. Ask questions. "Is it actually helping?" is more powerful than "you need to stop." If they're not ready to change, that's okay. You can't force it. But you can make sure they know you're there. If things get serious, suggest resources — campus counseling, Clear30, a trusted adult.
+
+SKILL 4 — What to do in an emergency.
+Keep them calm. Your energy matters. Get them somewhere quiet. Water, not food unless they want it. If dizzy or nauseous, put them on their side. Stay with them. Talk them through it: "You're okay. This is temporary." Most bad experiences resolve within 30–60 minutes. If they're having a panic attack, help them breathe slowly. WHEN TO CALL FOR HELP: unresponsive, can't breathe, chest pain, or you're genuinely scared. Call 911. Most campuses have medical amnesty — you won't get in trouble for calling.
+
+SHARING CLEAR30
+If someone could use support, they get a free account through your school. Private, on their phone, nobody has to know. "Hey, there's this free app through school if you ever want to check it out." Let them decide when to use it.`)
+      + `<hr/><h2>Scenario: "Your roommate"</h2>
+      <p class="muted">Let's put all of that into practice.</p>
+      <div id="scenarioNon"></div>
+      <hr/><p class="muted">You might never be in any of these situations. Or you might be in all of them before the end of the semester. Either way, you now know more about how to handle it than most people around you.</p>`,
+    });
+    setTimeout(() => mountScenarioNon(), 0);
+    return node;
+  }
+  const intros = {
+    rare:`You're not using a lot, and that's a good place to be. But if you ever want to keep an eye on your use and make sure it stays where you want it, here's how.`,
+    mod:`You've been thinking about your use. Maybe it's more than you planned. If you're thinking about cutting back or just getting more intentional, here's how to actually do that.`,
+    heavy:`If you're at the point where you want to make a change — taking a break, cutting back, or stopping — we want you to know that's completely possible. It's not easy, but it's not as scary as it feels right now.`,
+  };
+  const node = card({
+    eyebrow:'Module 5 · Do something about it',
+    title:'Here\'s what it actually looks like.',
+    body: scriptBlock(`${intros[state.pathway]}
+
+Core strategies (all user pathways):
+
+1. Get clear on your why. Not because someone told you to. Write it down. When it gets hard, that reason is what you come back to.
+
+2. Get it out of the house. If it's in your room, you're going to use it. That's how proximity works.
+
+3. Change up your environment. Your brain wired places, times, situations to cannabis. Interrupt the loop.
+
+4. Replace it with something. When you take cannabis out, there's a hole. Fill it with something that gives you a reward at the time you'd normally use.
+
+5. Know what to expect. The first few days might be rough. Trouble sleeping, irritability, weird dreams, less appetite. Normal. Temporary. Most people feel significantly better within 1–2 weeks.`)
+    + `<hr/><h2>Scenario role-play: "Your first week"</h2>
+    <p class="muted">Walk through what taking a break actually looks like, beat by beat. No wrong answers — but some are smarter than others.</p>
+    <div id="scenario"></div>
+    <hr/>` + scriptBlock(`Clear30 on your phone. Through your school, you get a free Clear30 account for life. You don't have to be ready to take a break right now — just track your use and see your patterns. You also get a peer support buddy: a real person you can text anytime.`),
+  });
+  setTimeout(() => mountScenario(), 0);
+  return node;
+}
+
+// ---------- SCENARIO ROLE-PLAY ----------
+const SCENARIO = [
+  {
+    strategy:'Strategy: get clear on your why',
+    title:'Beat 1 · The decision',
+    setup:`You've been thinking about it for a while. Today you decided: you're going to take a break. What's the first thing you do?`,
+    options:{
+      A:{label:'Tell yourself "starting tomorrow, I\'m done" and go about your day',
+         feedback:`That's what most people do. And most people who do that are smoking again by tomorrow night. "Starting tomorrow" costs nothing right now. Without a clear reason WHY, the first craving erases the commitment.`},
+      B:{label:'Write down the specific reason you want to take a break',
+         feedback:`This is the move. "Because my grades are slipping." "Because I want to prove I can." Whatever it is, write it down somewhere you'll see it. When Day 3 hits and your brain says this was a stupid idea, that reason is what you come back to.`},
+      C:{label:'Tell a friend you\'re taking a break',
+         feedback:`Helps for accountability. But without being clear with YOURSELF on why, someone else knowing doesn't hold up when you're alone at 11pm. The why comes first.`},
+      D:{label:'Research how long withdrawal lasts',
+         feedback:`Good instinct to prepare. But research can also be a way to delay starting. You can know everything about withdrawal and still not be ready if you haven't answered: why are you doing this?`},
+    },
+  },
+  {
+    strategy:'Strategy: get it out of the house',
+    title:'Beat 2 · The night before',
+    setup:`You know your why. You're starting tomorrow. You've got a cart in your drawer and a half-empty jar on your shelf. What do you do?`,
+    options:{
+      A:{label:'Leave it. You\'ll just use willpower.',
+         feedback:`Number one reason breaks fail. Every time you walk past that drawer, your brain lights up. You're not fighting one craving — you're fighting it every time you see it. Willpower is limited. Proximity is constant.`},
+      B:{label:'Give it to a friend to hold onto',
+         feedback:`Smart. It's out of your space. Getting it back requires texting and going to their place — enough friction to interrupt most cravings.`},
+      C:{label:'Throw it away',
+         feedback:`Cleanest move. Removes the option entirely.`},
+      D:{label:'Hide it somewhere less convenient, like your car',
+         feedback:`Not far enough. Your car is 2 minutes away. When a craving hits at 10pm, you'll walk to your car. The craving lasts 15–20 minutes. If the thing is 2 minutes away, you lose.`},
+    },
+  },
+  {
+    strategy:'Strategy: change up your environment',
+    title:'Beat 3 · Day 2, 6pm',
+    setup:`You made it through Day 1. Now it's the next evening. You're on your couch, usual spot, usual time. Everything about this moment is screaming at you to smoke.`,
+    options:{
+      A:{label:'Stay where you are and try to resist',
+         feedback:`You're fighting the environment AND the craving. Two-front war. Your brain wired this couch, this time, this room to cannabis. Sitting in the trigger and resisting is like sitting in a restaurant starving and trying not to eat.`},
+      B:{label:'Go somewhere else — library, gym, a friend\'s, a walk',
+         feedback:`This is the strategy. Change the location, interrupt the cue. The craving might still come but it's quieter because the trigger isn't in your face.`},
+      C:{label:'Rearrange your room so it feels different',
+         feedback:`Actually works. Moving furniture, sitting in a different spot disrupts the association. Your brain mapped the old layout to the routine. New layout doesn't have that wiring yet.`},
+      D:{label:'Call someone and talk until the feeling passes',
+         feedback:`Connection helps. Talking occupies the part of your brain generating the craving. By the time you hang up, 20 minutes passed and the peak is over.`},
+    },
+  },
+  {
+    strategy:'Strategy: replace it with something',
+    title:'Beat 4 · Day 4, bored',
+    setup:`The cravings are getting shorter. But now there's a different problem. You're bored. Not craving exactly, just... a hole where the routine used to be.`,
+    options:{
+      A:{label:'Just deal with it, boredom won\'t kill you',
+         feedback:`Boredom won't kill you. But an unfilled hole is the number one reason people go back. Normal feels boring for a while. That recalibrates, but you need something in the slot.`},
+      B:{label:'Pick something specific to do at the time you\'d normally use',
+         feedback:`This is it. It gives your brain a reward at the time it's expecting one. Doesn't have to be deep. Just something that fills the slot. The new pattern starts taking over within a couple weeks.`},
+      C:{label:'Hang out with people (even if cannabis might be around)',
+         feedback:`Depends on who and where. If you can handle it, it builds confidence. If you're four days in and sitting in a room full of smoke, that's risky. Know yourself.`},
+      D:{label:'Start wondering if moderation is better than a full break',
+         feedback:`That thought will come. "Maybe I just need to use less." For some people moderation works. But four days in, that's your brain negotiating. Finish the break first. Decide about moderation from a clear head.`},
+    },
+  },
+  {
+    strategy:'Strategy: know what to expect',
+    title:'Beat 5 · Day 7, a thought',
+    setup:`You made it a week. Sleep is getting better. Appetite is back. But your brain throws a curveball: "See? You went a week. You're clearly not addicted. So you can use again whenever you want."`,
+    options:{
+      A:{label:'Agree. You proved you can stop. Mission accomplished.',
+         feedback:`Most common trap. "I proved I can stop, so it's fine to start again." But how long until you're back where you were? Most people who go back after proving they can stop are at their old pattern faster than expected.`},
+      B:{label:'Notice it and keep going. That\'s the habit talking.',
+         feedback:`Maturity. Having a thought and not acting on it. Your brain will generate reasons to go back. Recognizing that voice for what it is — "that's the habit talking" — is one of the most powerful skills you can build.`},
+      C:{label:'Extend the break to two weeks and see how you feel then',
+         feedback:`Smart. Two weeks is when most people feel genuinely different. Sleep normalizes, fog lifts. That's often when it clicks.`},
+      D:{label:'Tell someone about the thought',
+         feedback:`Talking about it takes the power out. In your head it sounds reasonable. Out loud, "my brain is telling me to smoke because I proved I can stop" sounds circular. A peer support buddy is perfect for this moment.`},
+    },
+  },
+];
+
+function mountScenario() {
+  const wrap = document.getElementById('scenario');
+  if (!wrap) return;
+  function draw() {
+    wrap.innerHTML = '';
+    if (state.scenarioBeat >= SCENARIO.length) {
+      wrap.appendChild(el(`<div class="card" style="background:#eaf3de; border-color:#c4dba0;">
+        <h2 style="margin:0 0 6px">That's the scenario.</h2>
+        <p>Those five situations are going to happen. Maybe not exactly like that, but close. Now you know what to expect and you've got strategies for each one.</p>
+        <button class="nav-btn" id="scenarioReset" style="margin-top:8px">↻ Replay scenario</button>
+      </div>`));
+      document.getElementById('scenarioReset').onclick = () => {
+        state.scenarioBeat = 0; state.scenarioPicks = {}; draw();
+      };
+      return;
+    }
+    const beat = SCENARIO[state.scenarioBeat];
+    const pick = state.scenarioPicks[state.scenarioBeat];
+    const block = el(`<div class="card" style="margin:0;">
+      <div class="eyebrow">${beat.strategy}</div>
+      <h2 style="margin:4px 0 8px">${beat.title} <span class="muted" style="font-weight:400; font-size:12px;">(${state.scenarioBeat+1}/${SCENARIO.length})</span></h2>
+      <p>${beat.setup}</p>
+      <div class="choices" id="scopts"></div>
+      <div id="scfeedback" style="margin-top:12px"></div>
+    </div>`);
+    wrap.appendChild(block);
+    const opts = block.querySelector('#scopts');
+    Object.entries(beat.options).forEach(([letter, o]) => {
+      const b = el(`<button class="choice ${pick===letter?'sel':''}">${letter}. ${o.label}</button>`);
+      b.onclick = () => {
+        state.scenarioPicks[state.scenarioBeat] = letter;
+        draw();
+      };
+      opts.appendChild(b);
+    });
+    if (pick) {
+      const fb = block.querySelector('#scfeedback');
+      fb.appendChild(el(`<div style="background:#f7f6f3; border-left:3px solid var(--accent2); padding:10px 14px; border-radius:6px;">${beat.options[pick].feedback}</div>`));
+      const next = el(`<button class="nav-btn" style="margin-top:10px">${state.scenarioBeat===SCENARIO.length-1?'Finish scenario':'Next beat →'}</button>`);
+      next.onclick = () => { state.scenarioBeat++; draw(); };
+      fb.appendChild(next);
+    }
+  }
+  draw();
+}
+
+// ---------- NON-USER SCENARIO: YOUR ROOMMATE ----------
+const SCENARIO_NON = [
+  {
+    strategy:'Skill: recognizing signs',
+    title:'Beat 1 · Noticing',
+    setup:`Your roommate Alex has been smoking way more this semester. Last year it was weekends. Now it's every night. They've been skipping their 9am. Last week they missed a group project meeting. Their stuff is always out on the desk now. Do you think something's changed?`,
+    options:{
+      A:{label:'Yeah, this feels different from last year', feedback:`Trust that. The signs you're picking up on — increased frequency, skipping responsibilities, using alone — those are exactly the patterns worth paying attention to. You don't need to be a therapist to notice something's off.`},
+      B:{label:"It's college, everyone goes through phases", feedback:`Maybe. But the difference between a phase and a pattern: a phase is temporary and they're still handling life. A pattern is when use keeps increasing and responsibilities keep slipping.`},
+      C:{label:"It's not my business", feedback:`It's their life. But most people who end up in a bad relationship with cannabis say the same thing: "I wish someone had said something sooner." Noticing is the first step.`},
+      D:{label:"I've noticed but I don't know what to look for", feedback:`What to watch for: using alone more, using before responsibilities, needing it for basic things, getting defensive, pulling away from what they used to care about.`},
+    },
+  },
+  {
+    strategy:'Skill: observations, not accusations',
+    title:'Beat 2 · Saying something',
+    setup:`You've decided to bring it up. How?`,
+    options:{
+      A:{label:'"Hey, I think you\'re smoking too much. You should probably chill."', feedback:`Heart's in the right place but that's a judgment followed by an instruction. Nobody responds well to that. Leads to defensiveness.`},
+      B:{label:'"Hey, I\'ve noticed you\'ve been smoking a lot more this semester. You good?"', feedback:`This is the move. Observation, not conclusion. "I've noticed" is different from "I think you should." "You good?" opens a door without pushing them through it.`},
+      C:{label:'Wait for them to bring it up', feedback:`They probably won't. Most people haven't fully admitted it to themselves yet. You might need to start the conversation.`},
+      D:{label:'Talk to their other friends about it first', feedback:`Be careful. If Alex finds out you've been talking behind their back, the trust is gone. Talk to one trusted person if you need advice. Don't make it a group discussion.`},
+    },
+  },
+  {
+    strategy:'Skill: supportive, not therapist',
+    title:'Beat 3 · The conversation',
+    setup:`You went with the observation approach. Alex says: "Yeah, I don't know. This semester's been rough. It's the only thing that helps me relax." What do you say?`,
+    options:{
+      A:{label:'"That makes sense. Is it actually helping though?"', feedback:`Good question. You're not telling them anything. You're asking them to think. Powerful because deep down, they probably know the answer is complicated.`},
+      B:{label:'"Maybe you should talk to someone about that. Like a counselor."', feedback:`Not wrong, but too soon. You're one minute in and already suggesting professional help. That can feel like you've decided they have a serious problem. Just listen right now.`},
+      C:{label:'"I get it. I just wanted to check in. I\'m here if you want to talk."', feedback:`Sometimes the best thing is exactly this. Let them know you see them, you're not judging, the door is open. Sometimes just knowing someone noticed is enough.`},
+      D:{label:'"You should try the Clear30 app, it\'s free through school."', feedback:`The tool is good but the timing is off. They just opened up. Immediately suggesting an app feels like fixing instead of hearing. Let the conversation happen. Mention it later if it comes up again.`},
+    },
+  },
+  {
+    strategy:'Skill: emergency response',
+    title:'Beat 4 · Something goes wrong',
+    setup:`Different night. Someone at a party took an edible and is not doing well. Pale, shaking, saying they feel like they're going to die. People are freaking out. What do you do?`,
+    options:{
+      A:{label:'Get them to a quiet spot, sit with them, talk them through it', feedback:`Best first move. Quiet room, away from the crowd. Sit with them. "You're going to be fine. This is temporary." Most cannabis overconsumption passes within 30–60 minutes.`},
+      B:{label:'Give them water and food and wait', feedback:`Water is good. But "wait" is only okay if you're actively watching. Don't leave them alone. If they're vomiting repeatedly or unresponsive, that's beyond wait and see.`},
+      C:{label:'Call 911 immediately', feedback:`If they're unresponsive, can't breathe, or you're genuinely scared — yes, call. Medical amnesty means you won't get in trouble. Never let fear of consequences stop you from making the call.`},
+      D:{label:'Try to find out exactly what they took', feedback:`Don't spend time investigating while they're in distress. Take care of the person first. Details after they're stable.`},
+    },
+  },
+];
+
+function mountScenarioNon() {
+  const wrap = document.getElementById('scenarioNon');
+  if (!wrap) return;
+  // Reuse separate state keys so it doesn't collide with user scenario
+  if (state.nonScenarioBeat == null) state.nonScenarioBeat = 0;
+  if (!state.nonScenarioPicks) state.nonScenarioPicks = {};
+  function draw() {
+    wrap.innerHTML = '';
+    if (state.nonScenarioBeat >= SCENARIO_NON.length) {
+      wrap.appendChild(el(`<div class="card" style="background:#eaf3de; border-color:#c4dba0;">
+        <h2 style="margin:0 0 6px">That's the scenario.</h2>
+        <button class="nav-btn" id="scenarioNonReset" style="margin-top:8px">↻ Replay scenario</button>
+      </div>`));
+      document.getElementById('scenarioNonReset').onclick = () => {
+        state.nonScenarioBeat = 0; state.nonScenarioPicks = {}; draw();
+      };
+      return;
+    }
+    const beat = SCENARIO_NON[state.nonScenarioBeat];
+    const pick = state.nonScenarioPicks[state.nonScenarioBeat];
+    const block = el(`<div class="card" style="margin:0;">
+      <div class="eyebrow">${beat.strategy}</div>
+      <h2 style="margin:4px 0 8px">${beat.title} <span class="muted" style="font-weight:400; font-size:12px;">(${state.nonScenarioBeat+1}/${SCENARIO_NON.length})</span></h2>
+      <p>${beat.setup}</p>
+      <div class="choices" id="scoptsN"></div>
+      <div id="scfeedbackN" style="margin-top:12px"></div>
+    </div>`);
+    wrap.appendChild(block);
+    const opts = block.querySelector('#scoptsN');
+    Object.entries(beat.options).forEach(([letter, o]) => {
+      const b = el(`<button class="choice ${pick===letter?'sel':''}">${letter}. ${o.label}</button>`);
+      b.onclick = () => { state.nonScenarioPicks[state.nonScenarioBeat] = letter; draw(); };
+      opts.appendChild(b);
+    });
+    if (pick) {
+      const fb = block.querySelector('#scfeedbackN');
+      fb.appendChild(el(`<div style="background:#f7f6f3; border-left:3px solid var(--accent2); padding:10px 14px; border-radius:6px;">${beat.options[pick].feedback}</div>`));
+      const next = el(`<button class="nav-btn" style="margin-top:10px">${state.nonScenarioBeat===SCENARIO_NON.length-1?'Finish scenario':'Next beat →'}</button>`);
+      next.onclick = () => { state.nonScenarioBeat++; draw(); };
+      fb.appendChild(next);
+    }
+  }
+  draw();
+}
+
+// ---------- RENDER ----------
+function updatePill(){
+  document.getElementById('pathwayPill').textContent = 'pathway: ' + pathName(state.pathway);
+}
+
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  app.appendChild(steps[state.i]());
+
+  // nav
+  const nav = el(`<div class="nav">
+    <button class="nav-btn back">← Back</button>
+    <span class="stepdots">Step ${state.i+1} of ${steps.length}</span>
+    <button class="nav-btn next">Next →</button>
+  </div>`);
+  nav.querySelector('.back').onclick = () => { if (state.i>0) { state.i--; render(); } };
+  nav.querySelector('.next').onclick = () => {
+    // gate: must pick pathway on step 2
+    if (state.i === 2 && !state.pathway) return;
+    if (state.i === 4) {
+      if (state.pathway==='non' && !state.whyNon) return;
+      if (state.pathway!=='non' && !state.whyUser) return;
+    }
+    if (state.i === 6 && !state.goal) return;
+    if (state.i < steps.length-1) { state.i++; render(); }
+  };
+  if (state.i===0) nav.querySelector('.back').style.visibility='hidden';
+  if (state.i===steps.length-1) nav.querySelector('.next').textContent='Done';
+  app.appendChild(nav);
+
+  document.getElementById('bar').style.width = ((state.i+1)/steps.length*100)+'%';
+  updatePill();
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
+// ---------- MAP ----------
+const PATHWAYS = [
+  {key:'non',   label:'NON-USER',  sub:"I don't use"},
+  {key:'rare',  label:'RARE',      sub:'Monthly or less'},
+  {key:'mod',   label:'MODERATE',  sub:'Up to 3 days/wk'},
+  {key:'heavy', label:'HEAVY',     sub:'4+ days/week'},
+];
+
+// Map rows: each row maps to a step index. `shared:true` means content is identical across pathways.
+// `branches`: optional sub-choices (A/B/C) — clicking sets state.whyUser/whyNon/goal too.
+const MAP_ROWS = [
+  {step:0, label:'Privacy',                shared:true},
+  {step:1, label:'1 · Trust (intro)',      shared:true},
+  {step:2, label:'CUDIT-R Q1 (routes)',    shared:true},
+  {step:3, label:'2 · Educate',            shared:true},
+  {step:4, label:'3 · Think about your use',
+    cells: {
+      non:   'Have you thought about trying?',
+      rare:  'Why do you use?',
+      mod:   'Why do you use?',
+      heavy: 'Why do you use?',
+    },
+    branches: ['A','B','C','D'],
+    branchLabels: {
+      non:   {A:"Yeah, I'm curious", B:'Not really interested', C:'Used to use, stopped'},
+      user:  {A:'Relax / cope', B:'Socially', C:'To enjoy things more', D:"Just part of my day"},
+    },
+  },
+  {step:5, label:'3 · Script',
+    cells: {
+      non:   'Non-user A/B/C script',
+      rare:  'User A/B/C script',
+      mod:   'User A/B/C script',
+      heavy: 'User A/B/C script',
+    },
+  },
+  {step:6, label:"4 · Connect to goals",   shared:true,
+    branches: ['A','B','C'],
+    branchLabels: {all: {A:'Doing well in school', B:'Social life', C:'Mental health'}},
+  },
+  {step:7, label:'4 · Script',
+    cells: {
+      non:   'Non-user version',
+      rare:  'User version',
+      mod:   'User version',
+      heavy: 'User version',
+    },
+  },
+  {step:8, label:'Check-in (screening)',
+    cells: {
+      non:   'PHQ-2 + GAD-2 (4 Qs)',
+      rare:  'CUDIT-R + PHQ + GAD (11)',
+      mod:   'CUDIT-R + PHQ + GAD (11)',
+      heavy: 'CUDIT-R + PHQ + GAD (11)',
+    },
+  },
+  {step:9, label:'Goalpost',
+    cells: {
+      non:   'If I ever start…',
+      rare:  'If it shifts…',
+      mod:   "Time to make a change",
+      heavy: 'Time to reach out',
+    },
+  },
+  {step:10, label:'Feedback report',       shared:true},
+  {step:11, label:'5 · Do something',
+    cells: {
+      non:   'Looking out for each other',
+      rare:  'Rare-user intro',
+      mod:   'Moderate-user intro',
+      heavy: 'Heavy-user intro',
+    },
+  },
+  {step:12, label:'6 · Wrap-up',           shared:true},
+];
+
+function renderMap() {
+  const grid = document.getElementById('mapGrid');
+  grid.innerHTML = '';
+  // Header row
+  grid.appendChild(el(`<div class="h first">Step</div>`));
+  PATHWAYS.forEach(p => grid.appendChild(el(`<div class="h">${p.label}<br/><small style="font-weight:400; opacity:.8">${p.sub}</small></div>`)));
+
+  MAP_ROWS.forEach(row => {
+    const labelEl = el(`<div class="map-row-label">${row.label}</div>`);
+    grid.appendChild(labelEl);
+
+    PATHWAYS.forEach(p => {
+      const isCurrent = state.i === row.step && (row.shared || state.pathway === p.key);
+      const cellText = row.shared ? '✓ everyone' : (row.cells ? row.cells[p.key] : '');
+      const cls = ['map-cell'];
+      if (row.shared) cls.push('shared');
+      if (isCurrent) cls.push('current');
+      const cell = el(`<button class="${cls.join(' ')}">${cellText}</button>`);
+      cell.onclick = () => {
+        state.i = row.step;
+        if (!row.shared) state.pathway = p.key;
+        closeMap();
+        render();
+      };
+
+      // Branch buttons (A/B/C)
+      if (row.branches) {
+        const sub = el(`<div class="map-sub" style="margin-top:6px"></div>`);
+        const isUser = p.key !== 'non';
+        const labels = row.branchLabels.all || (isUser ? row.branchLabels.user : row.branchLabels.non);
+        row.branches.forEach(letter => {
+          if (!labels[letter]) return;
+          const branchCurrent = isCurrent && (
+            (row.step === 4 && (isUser ? state.whyUser : state.whyNon) === letter) ||
+            (row.step === 5 && (isUser ? state.whyUser : state.whyNon) === letter) ||
+            (row.step === 6 && state.goal === letter) ||
+            (row.step === 7 && state.goal === letter)
+          );
+          const b = el(`<button class="${branchCurrent?'current':''}">${letter} · ${labels[letter]}</button>`);
+          b.onclick = (e) => {
+            e.stopPropagation();
+            state.i = row.step;
+            if (!row.shared) state.pathway = p.key;
+            if (row.step === 4 || row.step === 5) {
+              if (p.key === 'non') state.whyNon = letter; else state.whyUser = letter;
+            }
+            if (row.step === 6 || row.step === 7) state.goal = letter;
+            closeMap();
+            render();
+          };
+          sub.appendChild(b);
+        });
+        cell.appendChild(sub);
+      }
+      grid.appendChild(cell);
+    });
+  });
+}
+
+function openMap() { renderMap(); document.getElementById('mapModal').classList.add('open'); }
+function closeMap() { document.getElementById('mapModal').classList.remove('open'); }
+
+document.getElementById('mapBtn').onclick = openMap;
+document.getElementById('mapClose').onclick = closeMap;
+document.getElementById('mapModal').onclick = (e) => { if (e.target.id === 'mapModal') closeMap(); };
+
+document.getElementById('pathwayPill').onclick = () => {
+  const order = ['non','rare','mod','heavy'];
+  const cur = order.indexOf(state.pathway);
+  state.pathway = order[(cur+1) % order.length];
+  state.whyUser = null; state.whyNon = null;
+  render();
+};
+document.getElementById('restartBtn').onclick = () => {
+  state.i = 0;
+  state.pathway = null;
+  state.whyUser = null; state.whyNon = null;
+  state.goal = null;
+  state.goalpost = [];
+  state.checkin = {};
+  state.productKnown = null;
+  state.productRank = null;
+  state.whyDetail = null;
+  state.usefulText = '';
+  state.scenarioBeat = 0;
+  state.scenarioPicks = {};
+  state.nonScenarioBeat = 0;
+  state.nonScenarioPicks = {};
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
